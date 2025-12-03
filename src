@@ -1,1 +1,248 @@
+// YouNiverseApp.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
+
+public class YOUniverseApp {
+
+    private static Scanner scanner = new Scanner(System.in);
+    private static List<Question> questions = new ArrayList<>();
+    private static PersonalityType userPersonality = null;
+    private static boolean testTaken = false;
+    private static String lastTypeCode = "";
+
+    public static void main(String[] args) {
+        loadQuestions(); // populate 24 questions
+        showWelcome();
+
+        boolean exit = false;
+        while (!exit) {
+            showMainMenu();
+            String choice = scanner.nextLine().trim();
+            switch (choice) {
+                case "1":
+                    takeTest();
+                    break;
+                case "2":
+                    viewPersonality();
+                    break;
+                case "3":
+                    viewStrengthsWeaknesses();
+                    break;
+                case "4":
+                    viewAdviceAffirmation();
+                    break;
+                case "5":
+                    feedback();
+                    break;
+                case "6":
+                    exit = true;
+                    System.out.println("\nDisconnecting from YoUniverse...");
+                    System.out.println("Remember: the stars shine brighter when you do. 🌟");
+                    break;
+                default:
+                    System.out.println("Invalid choice. Enter a number 1-6.");
+            }
+        }
+
+        scanner.close();
+    }
+
+    private static void showWelcome() {
+        System.out.println("==========================================");
+        System.out.println("        🌌 WELCOME TO YoUniverse 🌌");
+        System.out.println("------------------------------------------");
+        System.out.println("   Discover the galaxy within yourself.");
+        System.out.println("==========================================");
+        System.out.print("Are you READY to explore your universe? (yes/no): ");
+        String ans = scanner.nextLine().trim().toLowerCase();
+        if (!ans.equals("yes") && !ans.equals("y")) {
+            System.out.println("No worries! Come back when you're ready. Goodbye!");
+            System.exit(0);
+        }
+    }
+
+    private static void showMainMenu() {
+        System.out.println("\n=========== MAIN MENU ===========");
+        System.out.println("1. Take the Personality Test");
+        System.out.println("2. View My Personality Type");
+        System.out.println("3. Learn Strengths & Weaknesses");
+        System.out.println("4. Get Personalized Advice / Affirmation");
+        System.out.println("5. Feedback");
+        System.out.println("6. Exit");
+        System.out.println("=================================");
+        System.out.print("Choose an option: ");
+    }
+
+    private static void takeTest() {
+        System.out.println("\nInstructions: For each question enter A or B.");
+        System.out.println("A corresponds to the first preference listed (e.g., I, S, T, J).");
+        System.out.println("B corresponds to the opposite preference (e.g., E, N, F, P).");
+        List<String> answers = new ArrayList<>();
+
+        for (int i = 0; i < questions.size(); i++) {
+            Question q = questions.get(i);
+            boolean valid = false;
+            while (!valid) {
+                try {
+                    System.out.printf("%d) %s%n", i + 1, q.getText());
+                    System.out.printf("A) %s%n", q.getOptionA());
+                    System.out.printf("B) %s%n", q.getOptionB());
+                    System.out.print("Answer (A/B): ");
+                    String input = scanner.nextLine().trim().toUpperCase();
+                    if (!input.equals("A") && !input.equals("B")) {
+                        throw new InvalidAnswerException("Please enter A or B only.");
+                    }
+                    answers.add(input);
+                    valid = true;
+                } catch (InvalidAnswerException ex) {
+                    System.out.println("Invalid input: " + ex.getMessage());
+                } catch (Exception ex) {
+                    System.out.println("An unexpected error occurred: " + ex.getMessage());
+                }
+            }
+        }
+
+        PersonalityAnalyzer analyzer = new PersonalityAnalyzer(questions);
+        try {
+            userPersonality = analyzer.analyze(answers);
+            testTaken = true;
+            lastTypeCode = userPersonality.getCode();
+            System.out.println("\n✨ You are: " + lastTypeCode + " ✨");
+            userPersonality.showSummary();
+            System.out.println("\nPress ENTER to return to the main menu...");
+            scanner.nextLine();
+        } catch (IllegalArgumentException ex) {
+            System.out.println("Analysis error: " + ex.getMessage());
+        }
+    }
+
+    private static void ensureTestTakenOrWarn() {
+        if (!testTaken) {
+            System.out.println("\n⚠️ You need to take the test first before accessing this feature!");
+        }
+    }
+
+    private static void viewPersonality() {
+        if (!testTaken) { ensureTestTakenOrWarn(); return; }
+        System.out.println("\n--- Your Personality Type ---");
+        userPersonality.displayHeader();
+        System.out.println(userPersonality.getDescription());
+    }
+
+    private static void viewStrengthsWeaknesses() {
+        if (!testTaken) { ensureTestTakenOrWarn(); return; }
+        userPersonality.showStrengthsAndWeaknesses();
+    }
+
+    private static void viewAdviceAffirmation() {
+        if (!testTaken) { ensureTestTakenOrWarn(); return; }
+        System.out.println("\nWould you like (1) Advice or (2) Affirmation or (3) Both? Enter 1/2/3:");
+        String c = scanner.nextLine().trim();
+        if (c.equals("1")) {
+            userPersonality.showAdvice();
+        } else if (c.equals("2")) {
+            printAffirmationFor(userPersonality.getCode());
+        } else if (c.equals("3")) {
+            userPersonality.showAdvice();
+            printAffirmationFor(userPersonality.getCode());
+        } else {
+            System.out.println("Invalid choice.");
+        }
+    }
+
+    private static void printAffirmationFor(String code) {
+        System.out.println("\n✨ Affirmation ✨");
+        switch (code) {
+            case "INFJ":
+                System.out.println("\"Your insights matter — allow yourself the rest to bring them to life.\"");
+                break;
+            case "ENFP":
+                System.out.println("\"Your energy opens doors — trust your curiosity and choose a focus.\"");
+                break;
+            case "ISTJ":
+                System.out.println("\"Your consistency builds futures — small breaks are still progress.\"");
+                break;
+            case "INTP":
+                System.out.println("\"Your ideas are seeds — give them time and a place to grow.\"");
+                break;
+            default:
+                System.out.println("\"You are a collection of strengths — keep exploring and growing.\"");
+        }
+    }
+
+    private static void feedback() {
+        System.out.println("\nWere you satisfied with your result? (yes/no)");
+        String fb = scanner.nextLine().trim().toLowerCase();
+        if (fb.equals("yes") || fb.equals("y")) {
+            System.out.println("🌸 Thank you! We're glad YoUniverse resonated with you.");
+        } else {
+            System.out.println("💫 That's okay. Personalities are complex — your feedback helps us improve!");
+            System.out.println("Would you like to leave a short comment to help improve the test? (type and press ENTER)");
+            String comment = scanner.nextLine();
+            // For simplicity we won't save, but in future we can write to file.
+            System.out.println("Thanks for sharing! We appreciate your input.");
+        }
+    }
+
+    // Load 24 balanced questions (6 per dimension). Option A corresponds to first letter of dimension (I,S,T,J)
+    private static void loadQuestions() {
+        questions.clear();
+        // IE questions (6)
+        questions.add(new Question("When you finish a long day of classes, what recharges you more?",
+                "Quiet time alone (I)", "Hanging out with friends (E)", "IE"));
+        questions.add(new Question("In group projects, do you prefer to observe and support?",
+                "I prefer to observe and support (I)", "I prefer to lead and engage (E)", "IE"));
+        questions.add(new Question("At a party, do you usually leave early to be alone?",
+                "Yes, I prefer some alone time (I)", "No, I stay and mingle (E)", "IE"));
+        questions.add(new Question("Do you prefer to reflect first before speaking up in class?",
+                "Yes, reflect before speaking (I)", "No, I speak up spontaneously (E)", "IE"));
+        questions.add(new Question("Do you find energy being in small quiet groups rather than big crowds?",
+                "Small/quiet groups (I)", "Large crowds (E)", "IE"));
+        questions.add(new Question("When meeting new people, do you usually wait for them to approach you?",
+                "Yes, I wait and observe (I)", "No, I approach and start a conversation (E)", "IE"));
+
+        // SN questions (6)
+        questions.add(new Question("When learning, do you prefer concrete facts and examples?",
+                "Concrete facts & examples (S)", "Big-picture theories (N)", "SN"));
+        questions.add(new Question("Do you trust experience more than speculation?",
+                "Yes, proven experience (S)", "No, I like possibilities (N)", "SN"));
+        questions.add(new Question("When solving problems, do details matter most?",
+                "Details and facts matter (S)", "Patterns and possibilities matter (N)", "SN"));
+        questions.add(new Question("Do you prefer practical study materials over abstract concepts?",
+                "Practical materials (S)", "Abstract concepts (N)", "SN"));
+        questions.add(new Question("Are you more interested in 'what is' than 'what could be'?",
+                "Yes, 'what is' (S)", "'What could be' excites me (N)", "SN"));
+        questions.add(new Question("Do you remember specific details about events easily?",
+                "Yes, specific details (S)", "No, I remember overall themes (N)", "SN"));
+
+        // TF questions (6)
+        questions.add(new Question("When resolving conflicts, do you focus on fairness and rules?",
+                "Yes, focus on logic and fairness (T)", "No, feelings and harmony matter more (F)", "TF"));
+        questions.add(new Question("Do you prefer objective feedback over emotional support?",
+                "Objective, direct feedback (T)", "Emotional, supportive feedback (F)", "TF"));
+        questions.add(new Question("Are decisions easier when based on logic rather than values?",
+                "Logic-based decisions (T)", "Values-based decisions (F)", "TF"));
+        questions.add(new Question("Would you correct a friend directly if they made a factual mistake?",
+                "Yes, correct them directly (T)", "No, be gentle to avoid hurting them (F)", "TF"));
+        questions.add(new Question("Do you prioritize efficiency over people's feelings if needed?",
+                "Yes, prioritize efficiency (T)", "No, consider feelings first (F)", "TF"));
+        questions.add(new Question("In group discussions, do you play the devil's advocate often?",
+                "Yes, I value critical thinking (T)", "No, I try to keep harmony (F)", "TF"));
+
+        // JP questions (6)
+        questions.add(new Question("Do you feel better when your schedule is planned?",
+                "Yes, planned schedule (J)", "No, I prefer flexibility (P)", "JP"));
+        questions.add(new Question("When working on a project, do you prefer milestones and deadlines?",
+                "Yes, set milestones (J)", "No, work spontaneously (P)", "JP"));
+        questions.add(new Question("Do you usually finish tasks ahead of time?",
+                "Yes, I finish early (J)", "Often I finish at the last minute (P)", "JP"));
+        questions.add(new Question("Is a tidy workspace important for your productivity?",
+                "Yes, organized space helps (J)", "Not necessary, I adapt (P)", "JP"));
+        questions.add(new Question("Do you prefer making decisions to keep things settled?",
+                "Yes, I prefer closure (J)", "No, I keep options open (P)", "JP"));
+        questions.add(new Question("Do you feel anxious if plans change unexpectedly?",
+                "Yes, I prefer consistency (J)", "No, I adapt quickly (P)", "JP"));
+    }
+}
 
